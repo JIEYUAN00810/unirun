@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#101226" />
+<title>UNIRUN 里程管家</title>
+<meta name="description" content="UNIRUN 校园跑里程管家：记录每次跑步，自动算配速、判有效性、算达标进度与每周计划。" />
+<style>
+  :root{
+    --bg:#f4f5fa; --panel:#fff; --ink:#16182a; --ink2:#5b6076; --ink3:#8d92a8;
+    --line:#e8eaf3; --brand:#5b5bd6; --brand2:#8b5cf6; --mint:#10b981;
+    --rose:#ef476f;
+    --shadow:0 1px 2px rgba(22,24,42,.04),0 14px 30px -20px rgba(22,24,42,.35);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);}
+  body{
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+    font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased;
+  }
+  button{font-family:inherit;border:none;background:none;cursor:pointer;color:inherit;}
+  input,select{font-family:inherit;font-size:16px;color:var(--ink);}
+  .wrap{max-width:560px;margin:0 auto;padding:0 16px 44px;}
+  .top{padding:18px 0 12px;display:flex;align-items:flex-end;justify-content:space-between;gap:10px;}
+  .top h1{margin:0;font-size:19px;letter-spacing:-.3px;font-weight:700;}
+  .top p{margin:3px 0 0;font-size:12px;color:var(--ink3);}
+  .who{font-size:11.5px;color:var(--ink3);text-align:right;line-height:1.4;}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:18px;margin-bottom:14px;}
+  .card h2{margin:0 0 14px;font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:space-between;gap:8px;}
+  .card h2 .hint{font-size:11.5px;font-weight:400;color:var(--ink3);}
+  .hero{background:linear-gradient(150deg,#1a1d3a 0%,#2b2450 55%,#3d2a63 100%);color:#fff;border:none;padding:20px 18px 18px;position:relative;overflow:hidden;}
+  .hero::after{content:"";position:absolute;right:-60px;top:-70px;width:190px;height:190px;border-radius:50%;background:radial-gradient(circle,rgba(139,92,246,.55),transparent 70%);}
+  .hero .row1{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;position:relative;z-index:1;}
+  .hero .k{font-size:11.5px;color:#a9adcb;letter-spacing:.4px;}
+  .hero .big{display:flex;align-items:baseline;gap:6px;margin:2px 0 0;}
+  .hero .big b{font-size:40px;font-weight:800;letter-spacing:-2px;line-height:1.05;font-variant-numeric:tabular-nums;}
+  .hero .big span{font-size:13px;color:#c9cbe8;}
+  .hero .pct{font-size:12px;color:#c9cbe8;margin-top:2px;}
+  .badge{padding:5px 10px;border-radius:999px;font-size:11px;font-weight:600;background:rgba(255,255,255,.14);color:#fff;white-space:nowrap;}
+  .badge.ok{background:rgba(16,185,129,.25);color:#8ef0cd;}
+  .bar{height:9px;border-radius:99px;background:rgba(255,255,255,.16);overflow:hidden;margin:14px 0 12px;position:relative;z-index:1;}
+  .bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#8b5cf6,#34d399);transition:width .6s cubic-bezier(.2,.8,.2,1);}
+  .hero .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;position:relative;z-index:1;}
+  .hero .stats div{display:flex;flex-direction:column;gap:1px;}
+  .hero .stats span{font-size:11px;color:#a9adcb;}
+  .hero .stats b{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;}
+  .form{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .fld{display:flex;flex-direction:column;gap:5px;}
+  .fld label{font-size:11.5px;color:var(--ink3);}
+  .fld input{padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:#fbfbfe;outline:none;transition:.15s;width:100%;}
+  .fld input:focus{border-color:#b9b9f0;background:#fff;box-shadow:0 0 0 3px rgba(91,91,214,.1);}
+  .fld.full{grid-column:1/-1;}
+  .pace-tip{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:#fafaff;border:1px dashed #e2e4f2;font-size:12.5px;color:var(--ink2);}
+  .pace-tip b{font-size:14px;font-variant-numeric:tabular-nums;}
+  .pace-tip .ok{color:var(--mint);font-weight:600;}
+  .pace-tip .no{color:var(--rose);font-weight:600;}
+  .btn{grid-column:1/-1;padding:13px;border-radius:12px;font-size:15px;font-weight:600;color:#fff;background:linear-gradient(135deg,var(--brand),var(--brand2));box-shadow:0 12px 24px -16px var(--brand2);}
+  .btn:active{transform:translateY(1px);}
+  .btn.ghost{background:#fff;color:var(--ink2);border:1px solid var(--line);box-shadow:none;font-weight:500;}
+  .btn.sm{padding:8px 12px;font-size:12.5px;border-radius:10px;grid-column:auto;}
+  .bars{display:flex;align-items:flex-end;gap:8px;height:110px;}
+  .bc{flex:1;display:flex;flex-direction:column;align-items:center;gap:7px;height:100%;justify-content:flex-end;}
+  .bc i{width:100%;max-width:30px;border-radius:8px 8px 4px 4px;background:linear-gradient(180deg,#a78bfa,#5b5bd6);min-height:4px;transition:height .5s;}
+  .bc em{font-style:normal;font-size:10.5px;color:var(--ink3);}
+  .bc.on i{background:linear-gradient(180deg,#34d399,#10b981);}
+  .rec{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px dashed var(--line);}
+  .rec:last-child{border-bottom:none;padding-bottom:0;}
+  .rec .l b{font-size:15px;font-variant-numeric:tabular-nums;}
+  .rec .l span{display:block;font-size:11.5px;color:var(--ink3);}
+  .rec .r{display:flex;align-items:center;gap:8px;}
+  .tag{font-size:10.5px;padding:3px 8px;border-radius:7px;font-weight:600;white-space:nowrap;}
+  .tag.v{background:#e7f8f1;color:#0d9488;}
+  .tag.w{background:#fef2f2;color:#dc2626;}
+  .del{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;color:#c2c6d8;font-size:15px;}
+  .del:hover{background:#fdeef2;color:var(--rose);}
+  .empty{padding:18px 0;text-align:center;font-size:12.5px;color:var(--ink3);}
+  details.card{padding:0;overflow:hidden;}
+  details.card > summary{padding:16px 18px;font-size:14px;font-weight:600;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;}
+  details.card > summary::-webkit-details-marker{display:none;}
+  details.card > summary::after{content:"展开";font-size:11.5px;color:var(--ink3);font-weight:400;}
+  details[open].card > summary::after{content:"收起";}
+  .set-body{padding:0 18px 18px;display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .set-body .note{grid-column:1/-1;font-size:11.5px;color:var(--ink3);line-height:1.6;}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#16182a;color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;z-index:99;transition:.25s;white-space:nowrap;}
+  .toast.on{opacity:1;transform:translate(-50%,0);}
+  .foot{text-align:center;font-size:11px;color:var(--ink3);line-height:1.7;margin-top:4px;}
+  @media (max-width:380px){ .hero .big b{font-size:34px;} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>UNIRUN 里程管家</h1>
+      <p id="subline">—</p>
+    </div>
+    <div class="who" id="who"></div>
+  </div>
+
+  <div class="card hero">
+    <div class="row1">
+      <div>
+        <div class="k">本学期有效里程</div>
+        <div class="big"><b id="hKm">0</b><span>/ <i id="hGoal" style="font-style:normal">60</i> km</span></div>
+        <div class="pct" id="hPct">—</div>
+      </div>
+      <div class="badge" id="hBadge">进行中</div>
+    </div>
+    <div class="bar"><i id="hBar" style="width:0%"></i></div>
+    <div class="stats">
+      <div><span>有效次数</span><b id="hCnt">0 / 20</b></div>
+      <div><span>剩余天数</span><b id="hDays">—</b></div>
+      <div><span>每周需跑</span><b id="hWeek">—</b></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>记一笔 <span class="hint">跑完就填，自动判有效性</span></h2>
+    <div class="form">
+      <div class="fld"><label>日期</label><input type="date" id="dateIn" /></div>
+      <div class="fld"><label>距离（公里）</label><input type="number" id="kmIn" step="0.01" min="0" inputmode="decimal" placeholder="3.00" /></div>
+      <div class="fld full"><label>用时（分钟，例 19 或 19.5）</label><input type="number" id="minIn" step="0.5" min="0" inputmode="decimal" placeholder="18" /></div>
+      <div class="pace-tip" id="tip"><span>配速会在这里显示</span><b>—</b></div>
+      <button class="btn" id="addBtn">记录这次跑步</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>最近 7 天 <span class="hint" id="weekSum">—</span></h2>
+    <div class="bars" id="bars"></div>
+  </div>
+
+  <div class="card">
+    <h2>跑步记录 <span class="hint" id="listSum">—</span></h2>
+    <div id="list"></div>
+  </div>
+
+  <details class="card" id="setCard">
+    <summary>学校考核标准</summary>
+    <div class="set-body">
+      <div class="fld"><label>学期目标里程（km）</label><input type="number" id="sKm" step="1" min="1" /></div>
+      <div class="fld"><label>要求有效次数</label><input type="number" id="sCnt" step="1" min="1" /></div>
+      <div class="fld"><label>单次最低里程（km）</label><input type="number" id="sMin" step="0.1" min="0.1" /></div>
+      <div class="fld"><label>截止日期</label><input type="date" id="sDue" /></div>
+      <div class="fld"><label>最快配速（分/公里）</label><input type="text" id="sFast" placeholder="3:00" /></div>
+      <div class="fld"><label>最慢配速（分/公里）</label><input type="text" id="sSlow" placeholder="9:00" /></div>
+      <div class="note">配速不在区间内、或单次不足最低里程的记录会标为「不计入」，仍保留在列表里方便你核对。这里填你们学校 UNIRUN 的实际标准即可。</div>
+      <button class="btn sm ghost" id="saveSet" style="grid-column:1/-1">保存标准</button>
+    </div>
+  </details>
+
+  <div class="card">
+    <h2>数据备份 <span class="hint">数据只存在这台设备的浏览器</span></h2>
+    <div class="form">
+      <button class="btn sm ghost" id="expBtn">复制备份文本</button>
+      <button class="btn sm ghost" id="impBtn">粘贴并恢复</button>
+      <button class="btn sm ghost" id="clearBtn" style="grid-column:1/-1;color:#dc2626">清空全部记录</button>
+    </div>
+  </div>
+
+  <div class="foot">只记录你真实跑出的数据，不做虚拟定位或代跑。<br />清浏览器缓存会丢数据，定期点上面的「复制备份文本」存一份。</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const KEY = 'unirun_kit_v1';
+const DEF = { targetKm: 60, targetCnt: 20, minKm: 1, fastPace: 180, slowPace: 540, due: '2027-01-10', runs: [] };
+function pad(n){ return n < 10 ? '0' + n : '' + n; }
+function todayStr(d){ d = d || new Date(); return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()); }
+function daysAgo(n){ const d = new Date(); d.setDate(d.getDate() - n); return todayStr(d); }
+function load(){
+  try{ const raw = localStorage.getItem(KEY); if(raw) return Object.assign({}, DEF, JSON.parse(raw)); }catch(e){}
+  return Object.assign({}, DEF, { runs: [
+    { id: 1, date: daysAgo(1), km: 3.2, min: 19 },
+    { id: 2, date: daysAgo(3), km: 4.0, min: 23 },
+    { id: 3, date: daysAgo(5), km: 2.5, min: 15 },
+    { id: 4, date: daysAgo(8), km: 3.0, min: 18.5 }
+  ]});
+}
+let db = load();
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(db)); }catch(e){} }
+function paceSec(km, min){ if(!km || !min) return 0; return min * 60 / km; }
+function fmtPace(s){ if(!s || !isFinite(s)) return '—'; const m = Math.floor(s / 60), sec = Math.round(s % 60); return m + "'" + (sec < 10 ? '0' + sec : sec) + '"'; }
+function parsePace(str){
+  if(!str) return 0;
+  const t = String(str).trim().replace(/[’'′]/g, ':').replace(/[”"″]/g, '');
+  const p = t.split(':');
+  if(p.length === 2) return Number(p[0]) * 60 + Number(p[1] || 0);
+  return Number(t) * 60;
+}
+function isValid(r){ if(r.km < db.minKm) return false; const p = paceSec(r.km, r.min); return p >= db.fastPace && p <= db.slowPace; }
+function validRuns(){ return db.runs.filter(isValid); }
+function totalKM(){ return validRuns().reduce((a, b) => a + b.km, 0); }
+function daysLeft(){ const now = new Date(); now.setHours(0,0,0,0); const due = new Date(db.due + 'T00:00:00'); return Math.ceil((due - now) / 86400000); }
+const $ = id => document.getElementById(id);
+
+function render(){
+  const total = totalKM(), cnt = validRuns().length;
+  const goal = db.targetKm || 1;
+  const pct = Math.min(100, total / goal * 100);
+  const left = Math.max(0, goal - total);
+  const dl = daysLeft();
+  $('hKm').textContent = total.toFixed(1);
+  $('hGoal').textContent = db.targetKm;
+  $('hPct').textContent = '完成度 ' + Math.round(pct) + '% · 还差 ' + left.toFixed(1) + ' km';
+  $('hBar').style.width = pct + '%';
+  $('hCnt').textContent = cnt + ' / ' + db.targetCnt;
+  $('hDays').textContent = dl > 0 ? dl + ' 天' : (dl === 0 ? '今天截止' : '已截止');
+  const weeksLeft = Math.max(1, dl / 7);
+  $('hWeek').textContent = left > 0 && dl > 0 ? (left / weeksLeft).toFixed(1) + ' km' : '已达标';
+  const badge = $('hBadge');
+  if(total >= goal && cnt >= db.targetCnt){ badge.textContent = '已达标'; badge.className = 'badge ok'; }
+  else if(dl < 0){ badge.textContent = '已截止'; badge.className = 'badge'; }
+  else { badge.textContent = '进行中'; badge.className = 'badge'; }
+  const now = new Date();
+  const wd = ['周日','周一','周二','周三','周四','周五','周六'][now.getDay()];
+  $('subline').textContent = now.getFullYear() + ' 年 ' + (now.getMonth()+1) + ' 月 ' + now.getDate() + ' 日 ' + wd;
+  $('who').innerHTML = '目标 ' + db.targetKm + ' km<br />截止 ' + db.due;
+
+  const week = [];
+  for(let i = 6; i >= 0; i--) week.push({ date: daysAgo(i), km: 0, ok: false });
+  db.runs.forEach(r => { const hit = week.find(w => w.date === r.date); if(hit){ hit.km += r.km; hit.ok = hit.ok || isValid(r); } });
+  const max = Math.max(1, ...week.map(w => w.km));
+  $('bars').innerHTML = week.map(w => {
+    const d = new Date(w.date + 'T00:00:00');
+    return '<div class="bc' + (w.ok ? ' on' : '') + '"><i style="height:' + Math.max(4, w.km / max * 100) + '%" title="' + w.km.toFixed(1) + ' km"></i><em>' + '日一二三四五六'[d.getDay()] + '</em></div>';
+  }).join('');
+  $('weekSum').textContent = week.reduce((a, b) => a + b.km, 0).toFixed(1) + ' km';
+
+  const list = db.runs.slice().sort((a, b) => b.date.localeCompare(a.date));
+  $('listSum').textContent = db.runs.length + ' 条';
+  $('list').innerHTML = list.length ? list.map(r => {
+    const ok = isValid(r);
+    return '<div class="rec"><div class="l"><b>' + r.km.toFixed(2) + ' km</b><span>' + r.date + ' · ' + r.min + ' 分钟 · 配速 ' + fmtPace(paceSec(r.km, r.min)) + '</span></div>' +
+      '<div class="r"><span class="tag ' + (ok ? 'v' : 'w') + '">' + (ok ? '计入' : '不计入') + '</span><button class="del" data-del="' + r.id + '">×</button></div></div>';
+  }).join('') : '<div class="empty">还没有记录，跑完第一次就来填</div>';
+
+  if(!$('dateIn').value) $('dateIn').value = todayStr();
+  $('sKm').value = db.targetKm; $('sCnt').value = db.targetCnt;
+  $('sMin').value = db.minKm; $('sDue').value = db.due;
+  $('sFast').value = fmtPace(db.fastPace).replace(/["“”]/g, '').replace("'", ':');
+  $('sSlow').value = fmtPace(db.slowPace).replace(/["“”]/g, '').replace("'", ':');
+}
+
+function updateTip(){
+  const km = parseFloat($('kmIn').value), min = parseFloat($('minIn').value);
+  const tip = $('tip');
+  if(!km || !min || km <= 0 || min <= 0){ tip.innerHTML = '<span>配速会在这里显示</span><b>—</b>'; return; }
+  const p = paceSec(km, min);
+  const okKm = km >= db.minKm, okP = p >= db.fastPace && p <= db.slowPace;
+  const cls = okKm && okP ? 'ok' : 'no';
+  const msg = okKm && okP ? '计入' : (!okKm ? '单次不足 ' + db.minKm + ' km' : '配速超出区间');
+  tip.innerHTML = '<span>配速 <b style="font-size:14px">' + fmtPace(p) + '</b> /km</span><b class="' + cls + '">' + msg + '</b>';
+}
+function toast(msg){
+  const t = $('toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(t._tm); t._tm = setTimeout(() => t.classList.remove('on'), 1900);
+}
+$('kmIn').addEventListener('input', updateTip);
+$('minIn').addEventListener('input', updateTip);
+$('addBtn').addEventListener('click', () => {
+  const date = $('dateIn').value || todayStr();
+  const km = Math.round(parseFloat($('kmIn').value) * 100) / 100;
+  const min = Math.round(parseFloat($('minIn').value) * 10) / 10;
+  if(!km || km <= 0 || !min || min <= 0){ toast('距离和用时都要填'); return; }
+  const rec = { id: Date.now(), date, km, min };
+  db.runs.push(rec); save();
+  const ok = isValid(rec);
+  $('kmIn').value = ''; $('minIn').value = '';
+  updateTip(); render();
+  toast(ok ? '已记录，计入成绩' : '已记录，这条不计入（配速或距离不达标）');
+});
+$('list').addEventListener('click', e => {
+  const b = e.target.closest('[data-del]');
+  if(!b) return;
+  if(!confirm('删除这条记录？')) return;
+  db.runs = db.runs.filter(r => String(r.id) !== b.dataset.del);
+  save(); render(); toast('已删除');
+});
+$('saveSet').addEventListener('click', () => {
+  const km = parseFloat($('sKm').value), cnt = parseInt($('sCnt').value, 10);
+  const minKm = parseFloat($('sMin').value);
+  const fast = parsePace($('sFast').value), slow = parsePace($('sSlow').value);
+  if(!km || !cnt || !minKm){ toast('目标里程/次数/最低里程要填数字'); return; }
+  if(!fast || !slow || fast >= slow){ toast('配速区间有误，例 3:00 和 9:00'); return; }
+  db.targetKm = km; db.targetCnt = cnt; db.minKm = minKm;
+  db.fastPace = fast; db.slowPace = slow; db.due = $('sDue').value || db.due;
+  save(); render(); toast('标准已保存');
+});
+function fallbackCopy(txt, cb){
+  const ta = document.createElement('textarea');
+  ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  try{ document.execCommand('copy'); cb(); }catch(e){ prompt('复制下面这段保存起来：', txt); }
+  document.body.removeChild(ta);
+}
+$('expBtn').addEventListener('click', () => {
+  const txt = JSON.stringify(db);
+  const done = () => toast('备份已复制');
+  if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done).catch(() => fallbackCopy(txt, done));
+  else fallbackCopy(txt, done);
+});
+$('impBtn').addEventListener('click', () => {
+  const txt = prompt('粘贴之前复制的备份文本：');
+  if(!txt) return;
+  try{ const o = JSON.parse(txt); if(!o || !Array.isArray(o.runs)) throw 0; db = Object.assign({}, DEF, o); save(); render(); toast('已恢复'); }
+  catch(e){ toast('文本解析不了，检查是否复制完整'); }
+});
+$('clearBtn').addEventListener('click', () => {
+  if(!confirm('清空全部记录？标准设置会保留。')) return;
+  db.runs = []; save(); render(); toast('记录已清空');
+});
+(function init(){
+  $('dateIn').value = todayStr();
+  render();
+  if(!localStorage.getItem('unirun_seen_set')){
+    document.getElementById('setCard').open = true;
+    try{ localStorage.setItem('unirun_seen_set', '1'); }catch(e){}
+  }
+})();
+</script>
+</body>
+</html>
