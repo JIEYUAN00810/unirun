@@ -55,6 +55,35 @@
   .pace-tip b{font-size:14px;font-variant-numeric:tabular-nums;}
   .pace-tip .ok{color:var(--mint);font-weight:600;}
   .pace-tip .no{color:var(--rose);font-weight:600;}
+
+  /* 跑前检查 */
+  .chk{display:flex;align-items:flex-start;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line);}
+  .chk:last-of-type{border-bottom:none;}
+  .chk input{appearance:none;width:20px;height:20px;border:1.8px solid #c9cde0;border-radius:7px;margin:1px 0 0;flex:0 0 auto;position:relative;cursor:pointer;transition:.15s;}
+  .chk input:checked{background:linear-gradient(135deg,var(--brand),var(--brand2));border-color:transparent;}
+  .chk input:checked::after{content:"";position:absolute;left:6px;top:2px;width:5px;height:10px;border:2px solid #fff;border-top:0;border-left:0;transform:rotate(42deg);}
+  .chk .t{display:flex;flex-direction:column;gap:1px;}
+  .chk .t b{font-size:13.5px;font-weight:600;}
+  .chk .t span{font-size:11.5px;color:var(--ink3);line-height:1.5;}
+  .chk.done .t b{color:var(--ink3);text-decoration:line-through;}
+  .go{margin-top:12px;padding:11px;border-radius:12px;text-align:center;font-size:13px;font-weight:600;
+    background:#f5f5fb;color:var(--ink3);border:1px dashed #e2e4f2;}
+  .go.ready{background:linear-gradient(135deg,rgba(16,185,129,.12),rgba(52,211,153,.18));color:#0d9488;border:1px solid rgba(16,185,129,.35);}
+
+  /* 路线规划 */
+  .cv-wrap{position:relative;width:100%;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#f2f3f9;}
+  .cv-wrap canvas{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair;}
+  .cv-bar{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;}
+  .cv-bar button{flex:1;min-width:84px;padding:9px 10px;border-radius:10px;font-size:12.5px;font-weight:600;
+    background:#fff;border:1px solid var(--line);color:var(--ink2);}
+  .cv-bar button.on{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border-color:transparent;}
+  .cv-note{margin-top:8px;font-size:11px;color:var(--ink3);line-height:1.6;}
+  .rstat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;}
+  .rstat div{padding:10px;border-radius:11px;background:#fafaff;border:1px solid var(--line);}
+  .rstat span{display:block;font-size:11px;color:var(--ink3);}
+  .rstat b{font-size:16px;font-variant-numeric:tabular-nums;}
+  .rmsg{margin-top:10px;padding:10px 12px;border-radius:11px;font-size:12.5px;background:#f5f5fb;color:var(--ink2);}
+  .rmsg.ok{background:rgba(16,185,129,.1);color:#0d9488;font-weight:600;}
   .btn{grid-column:1/-1;padding:13px;border-radius:12px;font-size:15px;font-weight:600;color:#fff;background:linear-gradient(135deg,var(--brand),var(--brand2));box-shadow:0 12px 24px -16px var(--brand2);}
   .btn:active{transform:translateY(1px);}
   .btn.ghost{background:#fff;color:var(--ink2);border:1px solid var(--line);box-shadow:none;font-weight:500;}
@@ -116,6 +145,34 @@
   </div>
 
   <div class="card">
+    <h2>跑前 30 秒检查 <span class="hint" id="chkDate">—</span></h2>
+    <div id="chkList"></div>
+    <div class="go" id="chkGo">还有项没确认</div>
+  </div>
+
+  <div class="card">
+    <h2>路线规划 <span class="hint">画完算出里程</span></h2>
+    <div class="fld" style="margin-bottom:8px">
+      <label>校园地图背景（可选，截一张校园地图或用网格）</label>
+      <input type="file" id="mapFile" accept="image/*" />
+    </div>
+    <div class="cv-wrap"><canvas id="cv" width="1200" height="820"></canvas></div>
+    <div class="cv-bar">
+      <button id="mdDraw" class="on">画路线</button>
+      <button id="mdCal">校准比例</button>
+      <button id="undoPt">撤销一点</button>
+      <button id="clrPt">清空</button>
+    </div>
+    <div class="rstat">
+      <div><span>路线里程</span><b id="rKm">0.00</b></div>
+      <div><span>预计用时</span><b id="rMin">—</b></div>
+      <div><span>单次门槛</span><b id="rMinReq">—</b></div>
+    </div>
+    <div class="rmsg" id="rMsg">先点「校准比例」，再沿着你要跑的路点几下。</div>
+    <div class="cv-note">校准：点「校准比例」→ 在地图上点两个已知距离的点（比如操场直道两端 100 米）→ 输入实际米数。<br />这里只用来量里程和规划，不会生成、上传或替代任何跑步记录 —— 真记录还得你带着手机按这条线跑。</div>
+  </div>
+
+  <div class="card">
     <h2>记一笔 <span class="hint">跑完就填，自动判有效性</span></h2>
     <div class="form">
       <div class="fld"><label>日期</label><input type="date" id="dateIn" /></div>
@@ -145,6 +202,8 @@
       <div class="fld"><label>截止日期</label><input type="date" id="sDue" /></div>
       <div class="fld"><label>最快配速（分/公里）</label><input type="text" id="sFast" placeholder="3:00" /></div>
       <div class="fld"><label>最慢配速（分/公里）</label><input type="text" id="sSlow" placeholder="9:00" /></div>
+      <div class="fld"><label>每日计成绩上限（km，0=不限）</label><input type="number" id="sDay" step="0.5" min="0" /></div>
+      <div class="fld"><label>每周计成绩上限（km，0=不限）</label><input type="number" id="sWeek" step="1" min="0" /></div>
       <div class="note">配速不在区间内、或单次不足最低里程的记录会标为「不计入」，仍保留在列表里方便你核对。这里填你们学校 UNIRUN 的实际标准即可。</div>
       <button class="btn sm ghost" id="saveSet" style="grid-column:1/-1">保存标准</button>
     </div>
@@ -166,7 +225,7 @@
 
 <script>
 const KEY = 'unirun_kit_v1';
-const DEF = { targetKm: 60, targetCnt: 20, minKm: 1, fastPace: 180, slowPace: 540, due: '2027-01-10', runs: [] };
+const DEF = { targetKm: 60, targetCnt: 20, minKm: 1, fastPace: 180, slowPace: 540, dayCap: 0, weekCap: 0, due: '2027-01-10', runs: [] };
 function pad(n){ return n < 10 ? '0' + n : '' + n; }
 function todayStr(d){ d = d || new Date(); return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()); }
 function daysAgo(n){ const d = new Date(); d.setDate(d.getDate() - n); return todayStr(d); }
@@ -240,8 +299,62 @@ function render(){
   if(!$('dateIn').value) $('dateIn').value = todayStr();
   $('sKm').value = db.targetKm; $('sCnt').value = db.targetCnt;
   $('sMin').value = db.minKm; $('sDue').value = db.due;
+  $('sDay').value = db.dayCap; $('sWeek').value = db.weekCap;
   $('sFast').value = fmtPace(db.fastPace).replace(/["“”]/g, '').replace("'", ':');
   $('sSlow').value = fmtPace(db.slowPace).replace(/["“”]/g, '').replace("'", ':');
+  renderCheck();
+}
+
+/* ===== 跑前检查 ===== */
+const CHK_KEY = 'unirun_check';
+const CHK_ITEMS = [
+  { id: 'geo',  t: '人在校园围栏内', s: '开始前看 APP 地图，出了围栏那段白跑' },
+  { id: 'mode', t: '选的是「计分跑」模式', s: '自由跑/一起跑通常不计成绩' },
+  { id: 'dist', t: '这次距离够门槛', s: '' },
+  { id: 'pace', t: '配速在有效区间', s: '' },
+  { id: 'point',t: '会路过必经打卡点', s: '没经过必经点，这次可能不算' }
+];
+function loadChk(){
+  try{
+    const raw = JSON.parse(localStorage.getItem(CHK_KEY) || '{}');
+    if(raw.date === todayStr() && Array.isArray(raw.ids)) return raw.ids;
+  }catch(e){}
+  return [];
+}
+let chkIds = loadChk();
+function saveChk(){
+  try{ localStorage.setItem(CHK_KEY, JSON.stringify({ date: todayStr(), ids: chkIds })); }catch(e){}
+}
+function renderCheck(){
+  const now = new Date();
+  $('chkDate').textContent = '今日 · ' + ('日一二三四五六'[now.getDay()]);
+  const todayKm = db.runs.filter(r => r.date === todayStr()).reduce((a, b) => a + b.km, 0);
+  const weekKm = (function(){
+    let s = 0, d = new Date(); const day = d.getDay() || 7;
+    for(let i = 0; i < 7; i++){
+      const t = new Date(); t.setDate(t.getDate() - i);
+      if((t.getDay() || 7) <= day) s += db.runs.filter(r => r.date === todayStr(t)).reduce((a, b) => a + b.km, 0);
+    }
+    return s;
+  })();
+  $('chkList').innerHTML = CHK_ITEMS.map(it => {
+    let s = it.s;
+    if(it.id === 'dist'){
+      s = '单次至少 ' + db.minKm + ' km';
+      if(db.dayCap > 0) s += ' · 今日已跑 ' + todayKm.toFixed(1) + '/' + db.dayCap + ' km';
+    }
+    if(it.id === 'pace'){
+      s = fmtPace(db.fastPace).replace(/"/g, '') + ' – ' + fmtPace(db.slowPace).replace(/"/g, '') + ' 每公里';
+      if(db.weekCap > 0) s += ' · 本周 ' + weekKm.toFixed(1) + '/' + db.weekCap + ' km';
+    }
+    const on = chkIds.includes(it.id);
+    return '<label class="chk' + (on ? ' done' : '') + '"><input type="checkbox" data-chk="' + it.id + '"' + (on ? ' checked' : '') + ' />' +
+      '<span class="t"><b>' + it.t + '</b><span>' + s + '</span></span></label>';
+  }).join('');
+  const ready = chkIds.length === CHK_ITEMS.length;
+  const go = $('chkGo');
+  go.className = 'go' + (ready ? ' ready' : '');
+  go.textContent = ready ? '全部确认，可以开跑了 🏃' : '还有 ' + (CHK_ITEMS.length - chkIds.length) + ' 项没确认';
 }
 
 function updateTip(){
@@ -268,9 +381,14 @@ $('addBtn').addEventListener('click', () => {
   const rec = { id: Date.now(), date, km, min };
   db.runs.push(rec); save();
   const ok = isValid(rec);
+  const todayTotal = db.runs.filter(r => r.date === date).reduce((a, b) => a + b.km, 0);
+  const overDay = db.dayCap > 0 && todayTotal > db.dayCap;
   $('kmIn').value = ''; $('minIn').value = '';
+  chkIds = []; saveChk();
   updateTip(); render();
-  toast(ok ? '已记录，计入成绩' : '已记录，这条不计入（配速或距离不达标）');
+  if(!ok) toast('已记录，这条不计入（配速或距离不达标）');
+  else if(overDay) toast('已记录，但当天超 ' + db.dayCap + ' km 的部分通常不重复计成绩');
+  else toast('已记录，计入成绩');
 });
 $('list').addEventListener('click', e => {
   const b = e.target.closest('[data-del]');
@@ -287,7 +405,17 @@ $('saveSet').addEventListener('click', () => {
   if(!fast || !slow || fast >= slow){ toast('配速区间有误，例 3:00 和 9:00'); return; }
   db.targetKm = km; db.targetCnt = cnt; db.minKm = minKm;
   db.fastPace = fast; db.slowPace = slow; db.due = $('sDue').value || db.due;
+  db.dayCap = parseFloat($('sDay').value) || 0;
+  db.weekCap = parseFloat($('sWeek').value) || 0;
   save(); render(); toast('标准已保存');
+});
+$('chkList').addEventListener('change', e => {
+  const b = e.target.closest('[data-chk]');
+  if(!b) return;
+  const id = b.dataset.chk;
+  if(b.checked){ if(!chkIds.includes(id)) chkIds.push(id); }
+  else { chkIds = chkIds.filter(x => x !== id); }
+  saveChk(); renderCheck();
 });
 function fallbackCopy(txt, cb){
   const ta = document.createElement('textarea');
@@ -312,6 +440,151 @@ $('clearBtn').addEventListener('click', () => {
   if(!confirm('清空全部记录？标准设置会保留。')) return;
   db.runs = []; save(); render(); toast('记录已清空');
 });
+/* ============================================================
+   路线规划
+   ============================================================ */
+const cvEl = document.getElementById('cv');
+const c2d = cvEl.getContext('2d');
+const ROUTE_KEY = 'unirun_route_v1';
+let routePts = [], routeScale = 20, calPts = [], cMode = 'draw', bgImg = null, routeCalibrated = false;
+
+function loadRoute(){
+  try{
+    const o = JSON.parse(localStorage.getItem(ROUTE_KEY) || '{}');
+    if(Array.isArray(o.pts)) routePts = o.pts;
+    if(o.scale) routeScale = o.scale;
+    if(o.calibrated) routeCalibrated = true;
+  }catch(e){}
+}
+function saveRoute(){
+  try{ localStorage.setItem(ROUTE_KEY, JSON.stringify({ pts: routePts, scale: routeScale, calibrated: routeCalibrated })); }catch(e){}
+}
+function pxLen(){
+  let s = 0;
+  for(let i = 1; i < routePts.length; i++) s += Math.hypot(routePts[i].x - routePts[i-1].x, routePts[i].y - routePts[i-1].y);
+  return s;
+}
+function paintRoute(){
+  c2d.clearRect(0, 0, cvEl.width, cvEl.height);
+  if(bgImg){
+    c2d.drawImage(bgImg, 0, 0, cvEl.width, cvEl.height);
+  }else{
+    c2d.fillStyle = '#f7f8fd'; c2d.fillRect(0, 0, cvEl.width, cvEl.height);
+    c2d.strokeStyle = '#e6e8f4'; c2d.lineWidth = 1;
+    for(let x = 0; x < cvEl.width; x += 60){ c2d.beginPath(); c2d.moveTo(x, 0); c2d.lineTo(x, cvEl.height); c2d.stroke(); }
+    for(let y = 0; y < cvEl.height; y += 60){ c2d.beginPath(); c2d.moveTo(0, y); c2d.lineTo(cvEl.width, y); c2d.stroke(); }
+  }
+  const barPx = 150, m = Math.round(barPx * routeScale);
+  c2d.strokeStyle = '#16182a'; c2d.lineWidth = 3;
+  c2d.beginPath(); c2d.moveTo(24, cvEl.height - 28); c2d.lineTo(24 + barPx, cvEl.height - 28); c2d.stroke();
+  c2d.fillStyle = '#16182a'; c2d.font = '20px sans-serif';
+  c2d.fillText(routeCalibrated ? m + ' m' : '未校准', 24, cvEl.height - 38);
+  if(routePts.length){
+    c2d.lineJoin = 'round'; c2d.lineCap = 'round';
+    c2d.strokeStyle = 'rgba(91,91,214,.26)'; c2d.lineWidth = 16;
+    c2d.beginPath(); routePts.forEach((p, i) => i ? c2d.lineTo(p.x, p.y) : c2d.moveTo(p.x, p.y)); c2d.stroke();
+    c2d.strokeStyle = '#5b5bd6'; c2d.lineWidth = 6;
+    c2d.beginPath(); routePts.forEach((p, i) => i ? c2d.lineTo(p.x, p.y) : c2d.moveTo(p.x, p.y)); c2d.stroke();
+    routePts.forEach((p, i) => {
+      c2d.beginPath(); c2d.arc(p.x, p.y, i === 0 ? 11 : 8, 0, 7);
+      c2d.fillStyle = i === 0 ? '#10b981' : '#ffffff'; c2d.fill();
+      c2d.lineWidth = 4; c2d.strokeStyle = i === 0 ? '#10b981' : '#5b5bd6'; c2d.stroke();
+    });
+  }
+  if(calPts.length){
+    calPts.forEach(p => { c2d.beginPath(); c2d.arc(p.x, p.y, 9, 0, 7); c2d.fillStyle = '#f59e0b'; c2d.fill(); });
+    if(calPts.length === 2){
+      c2d.setLineDash([10, 8]); c2d.strokeStyle = '#f59e0b'; c2d.lineWidth = 3;
+      c2d.beginPath(); c2d.moveTo(calPts[0].x, calPts[0].y); c2d.lineTo(calPts[1].x, calPts[1].y); c2d.stroke();
+      c2d.setLineDash([]);
+    }
+  }
+  paintStats();
+}
+function avgPaceSec(){
+  const v = validRuns();
+  if(!v.length) return 360;
+  const km = v.reduce((a, b) => a + b.km, 0), min = v.reduce((a, b) => a + b.min, 0);
+  return km ? min * 60 / km : 360;
+}
+function paintStats(){
+  const km = pxLen() * routeScale / 1000;
+  document.getElementById('rKm').textContent = km.toFixed(2);
+  document.getElementById('rMin').textContent = km > 0 ? Math.round(km * avgPaceSec() / 60) + ' 分' : '—';
+  document.getElementById('rMinReq').textContent = routeCalibrated ? '≥ ' + db.minKm + ' km' : '未校准';
+  const msg = document.getElementById('rMsg');
+  if(!routeCalibrated){
+    msg.className = 'rmsg';
+    msg.textContent = '还没校准：点「校准比例」，在地图上点两个已知距离的点，输入实际米数。';
+  }else if(routePts.length < 2){
+    msg.className = 'rmsg';
+    msg.textContent = '沿着你要跑的路线点几下，自动连成一条线并算里程。';
+  }else if(km < db.minKm){
+    msg.className = 'rmsg';
+    msg.textContent = '这条才 ' + km.toFixed(2) + ' km，比单次门槛少 ' + (db.minKm - km).toFixed(2) + ' km，再绕一段。';
+  }else{
+    msg.className = 'rmsg ok';
+    msg.textContent = '这条 ' + km.toFixed(2) + ' km 达标（门槛 ' + db.minKm + ' km）· 约 ' + (Math.round(km * 2.5 * 10) / 10) + ' 圈操场';
+  }
+}
+function cvPos(e){
+  const r = cvEl.getBoundingClientRect();
+  return { x: Math.round((e.clientX - r.left) * cvEl.width / r.width), y: Math.round((e.clientY - r.top) * cvEl.height / r.height) };
+}
+if(cvEl){
+  cvEl.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    const p = cvPos(e);
+    if(cMode === 'cal'){
+      if(calPts.length >= 2) calPts = [];
+      calPts.push(p);
+      if(calPts.length === 2){
+        const d = Math.hypot(calPts[1].x - calPts[0].x, calPts[1].y - calPts[0].y);
+        const v = parseFloat(prompt('这两点现实相距多少米？（操场直道填 100）', '100'));
+        if(v > 0 && d > 0){ routeScale = v / d; routeCalibrated = true; toast('已校准：1 像素约 ' + routeScale.toFixed(2) + ' 米'); }
+        else toast('没填有效数字，这次校准作废');
+        calPts = []; cMode = 'draw';
+        document.getElementById('mdDraw').classList.add('on');
+        document.getElementById('mdCal').classList.remove('on');
+        saveRoute();
+      }
+    }else{
+      routePts.push(p); saveRoute();
+    }
+    paintRoute();
+  });
+  document.getElementById('mdDraw').addEventListener('click', () => {
+    cMode = 'draw'; calPts = [];
+    document.getElementById('mdDraw').classList.add('on');
+    document.getElementById('mdCal').classList.remove('on');
+    paintRoute();
+  });
+  document.getElementById('mdCal').addEventListener('click', () => {
+    cMode = 'cal'; calPts = [];
+    document.getElementById('mdCal').classList.add('on');
+    document.getElementById('mdDraw').classList.remove('on');
+    toast('在地图上点两个已知距离的点');
+    paintRoute();
+  });
+  document.getElementById('undoPt').addEventListener('click', () => {
+    if(cMode === 'cal') calPts.pop(); else { routePts.pop(); saveRoute(); }
+    paintRoute();
+  });
+  document.getElementById('clrPt').addEventListener('click', () => {
+    if(!confirm('清空这条路线？')) return;
+    routePts = []; calPts = []; saveRoute(); paintRoute();
+  });
+  document.getElementById('mapFile').addEventListener('change', ev => {
+    const f = ev.target.files && ev.target.files[0];
+    if(!f) return;
+    const rd = new FileReader();
+    rd.onload = () => { const im = new Image(); im.onload = () => { bgImg = im; paintRoute(); }; im.src = rd.result; };
+    rd.readAsDataURL(f);
+  });
+  loadRoute();
+  paintRoute();
+}
+
 (function init(){
   $('dateIn').value = todayStr();
   render();
